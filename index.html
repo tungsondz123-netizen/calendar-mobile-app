@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lịch BH" />
+  <title>Lịch BH mobile v9</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-row">
+        <button id="prevMonthBtn" class="icon-btn" aria-label="Tháng trước">‹</button>
+        <div class="month-title-wrap">
+          <h1 id="monthTitle">Tháng</h1>
+          
+        </div>
+        <button id="nextMonthBtn" class="icon-btn" aria-label="Tháng sau">›</button>
+      </div>
+
+      <div class="stats-row">
+        <article class="stat-card">
+          <span class="stat-label">Tổng đơn tháng</span>
+          <strong id="statTotal">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Chờ TT</span>
+          <strong id="statUrgent">0</strong>
+        </article>
+        <article class="stat-card">
+          <span class="stat-label">Đã TT</span>
+          <strong id="statRenewal">0</strong>
+        </article>
+      </div>
+
+      <section class="sync-panel">
+        <div class="sync-main">
+          <div>
+            <div class="sync-label-wrap">
+              <span class="mini-label">Google Sheets</span>
+              <span id="syncBadge" class="sync-badge local">Chưa kết nối</span>
+            </div>
+            <p id="syncText" class="sync-text">Đang dùng dữ liệu lưu trên máy.</p>
+          </div>
+          <button id="openSettingsBtn" class="pill-btn small">Cấu hình</button>
+        </div>
+        <div class="sync-actions-row">
+          <button id="pullBtn" class="pill-btn small">Tải Sheet</button>
+          <button id="mergeBtn" class="pill-btn small">Đồng bộ</button>
+        </div>
+      </section>
+
+      <div class="toolbar">
+        <button id="todayBtn" class="pill-btn primary">Hôm nay</button>
+        <button id="upcomingBtn" class="pill-btn">7 ngày tới</button>
+        <button id="openTodayNotesBtn" class="pill-btn">Đi đến</button>
+      </div>
+
+      <div class="search-wrap">
+        <input id="searchInput" type="search" autocomplete="off" placeholder="Tìm khách hàng..." />
+        <div id="searchSuggestions" class="search-suggestions hidden"></div>
+      </div>
+
+      <div id="statusFilters" class="legend filter-row">
+        <button class="filter-chip active" data-status="ALL"><i class="dot all"></i>Tất cả</button>
+        <button class="filter-chip" data-status="Chưa xử lý"><i class="dot status-chua"></i>Chưa xử lý</button>
+        <button class="filter-chip" data-status="Chờ TT"><i class="dot status-y"></i>Chờ TT</button>
+        <button class="filter-chip" data-status="Đã TT"><i class="dot status-x"></i>Đã TT</button>
+        <button class="filter-chip" data-status="Không tái tục"><i class="dot status-k"></i>Không tái tục</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="calendarView" class="view-section">
+        <section class="calendar-card">
+          <div class="weekday-row">
+            <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
+          </div>
+          <div id="calendarGrid" class="calendar-grid"></div>
+        </section>
+      </section>
+
+      <section id="agendaView" class="view-section hidden">
+        <div class="agenda-header">
+          <div>
+            <h2 id="agendaTitle">Đơn gần nhất</h2>
+            <p id="agendaSub">0 kết quả</p>
+          </div>
+          <button id="agendaRefreshBtn" class="icon-btn small-icon">↻</button>
+        </div>
+        <div id="agendaList" class="orders-list page-list"></div>
+      </section>
+    </main>
+
+    <nav class="bottom-bar">
+      <button id="navCalendarBtn" class="bottom-btn active">Lịch</button>
+      <button id="navAgendaBtn" class="bottom-btn">Danh sách</button>
+      <button id="newOrderBtn" class="bottom-btn accent">Ghi chú</button>
+    </nav>
+  </div>
+
+  <section id="sheetBackdrop" class="sheet-backdrop hidden"></section>
+
+  <section id="daySheet" class="bottom-sheet hidden" aria-hidden="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="sheetDateTitle">Đơn trong ngày</h2>
+        <p id="sheetDateSub">0 đơn</p>
+      </div>
+      <button id="closeDaySheetBtn" class="icon-btn">✕</button>
+    </div>
+    <div id="dayOrdersList" class="orders-list"></div>
+  </section>
+
+  <section id="detailSheet" class="bottom-sheet hidden" aria-hidden="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="detailTitle">Chi tiết đơn</h2>
+        <p>Chi tiết theo logic app desktop. Trạng thái sẽ ghi về sheet gốc.</p>
+      </div>
+      <button id="closeDetailSheetBtn" class="icon-btn">✕</button>
+    </div>
+
+    <form id="orderForm" class="order-form">
+      <input type="hidden" id="orderId" />
+      <input type="hidden" id="statusCode" />
+      <div id="detailMeta" class="config-help compact"></div>
+      <label>
+        <span>Tên khách</span>
+        <input id="customerName" type="text" readonly />
+      </label>
+      <div class="grid-2">
+        <label>
+          <span>Ngày hết hạn</span>
+          <input id="orderDate" type="text" readonly />
+        </label>
+        <label>
+          <span>Từ ngày</span>
+          <input id="orderTime" type="text" readonly />
+        </label>
+      </div>
+      <div class="grid-2">
+        <label>
+          <span>Số HĐ / GCNBH</span>
+          <input id="policyNumber" type="text" readonly />
+        </label>
+        <label>
+          <span>Số hóa đơn</span>
+          <input id="phone" type="text" readonly />
+        </label>
+      </div>
+      <div class="grid-2">
+        <label>
+          <span>Loại bảo hiểm</span>
+          <input id="insuranceType" type="text" readonly />
+        </label>
+        <label>
+          <span>Tháng</span>
+          <input id="monthLabel" type="text" readonly />
+        </label>
+      </div>
+      <div class="grid-2">
+        <label>
+          <span>Liên hệ</span>
+          <input id="contact" type="text" readonly />
+        </label>
+        <label>
+          <span>Biển số / Mẫu xe</span>
+          <input id="plateModel" type="text" readonly />
+        </label>
+      </div>
+      <label>
+        <span>Trạng thái</span>
+        <div class="status-row">
+          <input id="statusDisplay" type="text" readonly />
+          <button type="button" id="cycleStatusBtn" class="pill-btn primary">Đổi trạng thái</button>
+        </div>
+      </label>
+      <label>
+        <span>Địa chỉ / ghi chú hồ sơ</span>
+        <textarea id="note" rows="5" readonly></textarea>
+      </label>
+
+      <div class="form-actions sticky-actions">
+        <button type="button" id="openNotesFromDetailBtn" class="pill-btn primary flex-1">Ghi chú ngày</button>
+        <button type="button" id="deleteBtn" class="pill-btn danger">Đóng</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="settingsSheet" class="bottom-sheet hidden" aria-hidden="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2>Cấu hình Google Sheets</h2>
+        <p>Kết nối app mobile với sheet chung của bạn</p>
+      </div>
+      <button id="closeSettingsSheetBtn" class="icon-btn">✕</button>
+    </div>
+
+    <form id="settingsForm" class="order-form">
+      <label>
+        <span>Apps Script Web App URL</span>
+        <input id="backendUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+      </label>
+      <label>
+        <span>Tên sheet dữ liệu</span>
+        <input id="sheetNameInput" type="text" placeholder="Orders" />
+      </label>
+      <label class="checkbox-row">
+        <input id="autoSyncInput" type="checkbox" />
+        <span>Tự đồng bộ sau mỗi lần lưu / đổi trạng thái</span>
+      </label>
+      <div class="config-help">
+        <strong>Lưu ý:</strong>
+        <p>Dữ liệu vẫn luôn được lưu offline trên thiết bị. Khi có mạng, bấm <strong>Tải Sheet</strong> để lấy dữ liệu từ Google Sheets hoặc <strong>Đồng bộ</strong> để gộp dữ liệu hai chiều.</p>
+      </div>
+      <div class="form-actions sticky-actions multi-actions">
+        <button type="button" id="testConnectionBtn" class="pill-btn">Kiểm tra</button>
+        <button type="button" id="saveSettingsBtn" class="pill-btn">Lưu cấu hình</button>
+        <button type="button" id="pullSettingsBtn" class="pill-btn">Tải Sheet</button>
+        <button type="button" id="mergeSettingsBtn" class="pill-btn primary flex-1">Đồng bộ</button>
+      </div>
+    </form>
+  </section>
+
+  
+  <section id="notesSheet" class="bottom-sheet hidden" aria-hidden="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="notesTitle">Ghi chú ngày</h2>
+        <p id="notesSub">Quản lý ghi chú giống desktop</p>
+      </div>
+      <button id="closeNotesSheetBtn" class="icon-btn">✕</button>
+    </div>
+    <div class="order-form">
+      <div class="notes-layout">
+        <div>
+          <div class="mini-label">Danh sách ghi chú</div>
+          <div id="notesList" class="notes-list"></div>
+        </div>
+        <div>
+          <label><span>Tiêu đề ghi chú</span><input id="noteTitleInput" type="text" placeholder="Ví dụ: Gọi lại khách" /></label>
+          <label><span>Nội dung ghi chú</span><textarea id="noteContentInput" rows="6" placeholder="Nhập nội dung ghi chú..."></textarea></label>
+          <div class="form-actions sticky-actions multi-actions">
+            <button type="button" id="newNoteBtn" class="pill-btn">Mới</button>
+            <button type="button" id="saveNoteBtn" class="pill-btn primary flex-1">Lưu ghi chú</button>
+            <button type="button" id="deleteNoteBtn" class="pill-btn danger">Xóa</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <section id="upcomingSheet" class="bottom-sheet hidden" aria-hidden="true">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2>Việc 7 ngày tới</h2>
+        <p id="upcomingSub">Đơn đến hạn và ghi chú trong 7 ngày tới</p>
+      </div>
+      <button id="closeUpcomingSheetBtn" class="icon-btn">✕</button>
+    </div>
+    <div id="upcomingList" class="upcoming-list"></div>
+  </section>
+
+<template id="orderCardTemplate">
+    <article class="order-card">
+      <div class="order-main">
+        <div>
+          <h3 class="order-name"></h3>
+          <p class="order-meta"></p>
+        </div>
+        <span class="order-status-badge"></span>
+      </div>
+      <p class="order-note"></p>
+      <div class="order-actions">
+        <button class="pill-btn small action-open">Mở</button>
+        <button class="pill-btn small action-status">Đổi trạng thái</button>
+      </div>
+    </article>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
